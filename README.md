@@ -33,7 +33,7 @@ A full-featured e-commerce store built with React, Redux, and Tailwind CSS.
 
 ### Installation
 
-1. Clone the repository
+1. Clone the repository with
    ```bash
    git clone https://github.com/yourusername/ecommerce-store.git
    cd ecommerce-store
