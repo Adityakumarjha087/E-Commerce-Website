@@ -1,158 +1,87 @@
-import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
-import { Toaster, toast } from 'react-hot-toast';
-import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect } from 'react';
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { Toaster } from 'react-hot-toast';
+import { motion, MotionConfig } from 'framer-motion';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext.jsx';
+import { fetchProducts } from './store/slices/productsSlice';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
+import CartDrawer from './components/cart/CartDrawer';
 import Home from './pages/Home';
 import Products from './pages/Products';
 import ProductDetails from './pages/ProductDetails';
 import Cart from './pages/Cart';
+import Wishlist from './pages/Wishlist';
 import Checkout from './pages/Checkout';
 import NotFound from './pages/NotFound';
 import Login from './components/auth/Login';
 import Register from './components/auth/Register';
 import ProtectedRoute from './components/auth/ProtectedRoute';
-import './App.css';
 
-const PageTransition = ({ children }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    exit={{ opacity: 0, y: -20 }}
-    transition={{ duration: 0.3 }}
-  >
-    {children}
-  </motion.div>
-);
+const GuestOnly = ({ children }) => {
+  const { currentUser } = useAuth();
+  const { state } = useLocation();
+  return currentUser ? <Navigate to={state?.from ?? '/'} replace /> : children;
+};
 
 const AppContent = () => {
   const location = useLocation();
-  const { currentUser, loading } = useAuth();
+  const dispatch = useDispatch();
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-      </div>
-    );
-  }
-
-  // Add cart animation handler
   useEffect(() => {
-    const handleAddToCart = (e) => {
-      if (e.detail?.type === 'ADD_TO_CART') {
-        // Add cart animation
-        const cartButton = document.getElementById('cart-button');
-        if (cartButton) {
-          cartButton.classList.add('cart-animate');
-          setTimeout(() => {
-            cartButton.classList.remove('cart-animate');
-          }, 500);
-        }
-        
-        // Show toast notification
-        toast.success('Added to cart!', {
-          position: 'top-center',
-          icon: '🛒',
-        });
-      }
-    };
+    dispatch(fetchProducts());
+  }, [dispatch]);
 
-    window.addEventListener('cartUpdate', handleAddToCart);
-    return () => window.removeEventListener('cartUpdate', handleAddToCart);
-  }, []);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [location.pathname]);
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-screen flex-col">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-paper">
+        Skip to content
+      </a>
       <Navbar />
-      <Toaster position="top-center" />
-      <main className="flex-grow pt-24">
-        <AnimatePresence mode="wait">
-          <Routes location={location} key={location.pathname}>
-            {/* Public Routes */}
-            <Route path="/login" element={
-              currentUser ? (
-                <Navigate to="/" replace />
-              ) : (
-                <PageTransition>
-                  <Login />
-                </PageTransition>
-              )
-            } />
-            <Route path="/register" element={
-              currentUser ? (
-                <Navigate to="/" replace />
-              ) : (
-                <PageTransition>
-                  <Register />
-                </PageTransition>
-              )
-            } />
-            
-            {/* Protected Routes */}
-            <Route element={<ProtectedRoute />}>
-              <Route path="/" element={
-                <PageTransition>
-                  <Home />
-                </PageTransition>
-              } />
-              <Route path="/products" element={
-                <PageTransition>
-                  <Products />
-                </PageTransition>
-              } />
-              <Route path="/products/:id" element={
-                <PageTransition>
-                  <ProductDetails />
-                </PageTransition>
-              } />
-              <Route path="/cart" element={
-                <PageTransition>
-                  <Cart />
-                </PageTransition>
-              } />
-              <Route path="/checkout" element={
-                <PageTransition>
-                  <Checkout />
-                </PageTransition>
-              } />
-            </Route>
-            
-            {/* 404 Route */}
-            <Route path="*" element={
-              <PageTransition>
-                <NotFound />
-              </PageTransition>
-            } />
-          </Routes>
-        </AnimatePresence>
-      </main>
+      <motion.main
+        id="main"
+        tabIndex={-1}
+        key={location.pathname}
+        className="grow pt-2 outline-none"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+      >
+        <Routes location={location}>
+          <Route path="/" element={<Home />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/products/:id" element={<ProductDetails />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
+          <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/checkout" element={<Checkout />} />
+          </Route>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </motion.main>
       <Footer />
-      <Toaster 
-        position="top-center"
-        toastOptions={{
-          className: 'bg-white shadow-lg rounded-lg px-4 py-3',
-          duration: 2000,
-          style: {
-            border: '1px solid #e5e7eb',
-            padding: '16px',
-            color: '#1f2937',
-          },
-        }}
-      />
+      <CartDrawer />
+      <Toaster position="bottom-center" toastOptions={{ style: { background: '#14130F', color: '#fff', borderRadius: '999px', padding: '12px 20px' } }} />
     </div>
   );
-}
+};
 
 const App = () => (
-  <ThemeProvider>
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
-  </ThemeProvider>
+  <MotionConfig reducedMotion="user">
+    <ThemeProvider>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </ThemeProvider>
+  </MotionConfig>
 );
 
 export default App;

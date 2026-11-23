@@ -1,70 +1,43 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
-import { fetchProducts } from '../store/slices/productsSlice';
-import ProductCard from '../components/products/ProductCard';
+import { useSelector } from 'react-redux';
+import { FiArrowRight } from 'react-icons/fi';
 import Hero from '../components/home/Hero';
 import Categories from '../components/home/Categories';
-import LoadingSpinner from '../components/ui/LoadingSpinner';
+import Spotlight from '../components/home/Spotlight';
+import ProductGrid, { ProductGridSkeleton } from '../components/products/ProductGrid';
+import ProductsError from '../components/products/ProductsError';
+
+const score = (p) => p.rating.rate * 1000 + p.rating.count / 1000;
 
 const Home = () => {
-  const dispatch = useDispatch();
-  const { products, status, error } = useSelector((state) => state.products);
-  
-  useEffect(() => {
-    if (status === 'idle') {
-      dispatch(fetchProducts());
-    }
-  }, [status, dispatch]);
-
-  // Get featured products (first 8 products for demo)
-  const featuredProducts = products.slice(0, 8);
-
-  if (status === 'loading') {
-    return <LoadingSpinner />;
-  }
-
-  if (status === 'failed') {
-    return <div className="text-red-500 text-center py-8">Error: {error}</div>;
-  }
+  const { products, status } = useSelector((s) => s.products);
+  const ranked = [...products].sort((a, b) => score(b) - score(a));
+  const [best, ...others] = ranked;
 
   return (
-    <div className="space-y-12">
-      {/* Hero Section */}
-      <Hero />
-      
-      {/* Featured Products */}
-      <section>
-        <div className="flex justify-between items-center mb-8">
-          <h2 className="text-2xl font-bold">Featured Products</h2>
-          <Link to="/products" className="text-indigo-600 hover:underline">
-            View All Products →
+    <div className="space-y-24 pb-24 lg:space-y-32">
+      <Hero products={products} />
+
+      <section className="shell">
+        <h2 className="mb-8 text-4xl font-extrabold tracking-tight sm:text-5xl">Shop by category</h2>
+        <Categories products={products} />
+      </section>
+
+      <section className="shell">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="text-4xl font-extrabold tracking-tight sm:text-5xl">Top rated</h2>
+          <Link to="/products?sort=rating" className="inline-flex items-center gap-2 font-semibold underline-offset-4 hover:underline">
+            See all by rating <FiArrowRight aria-hidden="true" />
           </Link>
         </div>
-        
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {featuredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {status === 'failed' ? <ProductsError /> : products.length ? <ProductGrid products={others.slice(0, 8)} /> : <ProductGridSkeleton />}
       </section>
-      
-      {/* Categories */}
-      <Categories />
-      
-      {/* Special Offers */}
-      <section className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl p-8">
-        <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-3xl font-bold mb-4">Special Offer</h2>
-          <p className="text-xl mb-6">Get 20% off on your first order! Use code: WELCOME20</p>
-          <Link 
-            to="/products" 
-            className="inline-block bg-white text-indigo-600 font-semibold px-6 py-3 rounded-lg hover:bg-gray-100 transition"
-          >
-            Shop Now
-          </Link>
-        </div>
-      </section>
+
+      {best && (
+        <section className="shell">
+          <Spotlight product={best} />
+        </section>
+      )}
     </div>
   );
 };

@@ -1,223 +1,129 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { FaShoppingCart, FaUser, FaSearch, FaBars, FaSignOutAlt, FaUserCircle } from 'react-icons/fa';
-import ThemeToggle from '../ui/ThemeToggle';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useEffect } from 'react';
-import { useSelector } from 'react-redux';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { FiHeart, FiLogOut, FiMenu, FiSearch, FiShoppingBag, FiUser, FiX } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
+import { openCart } from '../../store/slices/cartSlice';
+import { categories } from '../../lib/catalog';
+import Dialog from '../ui/Dialog';
+import ThemeToggle from '../ui/ThemeToggle';
+import SearchDialog from './SearchDialog';
+
+const links = [
+  { to: '/products', label: 'Everything' },
+  ...categories.map((c) => ({ to: `/products?category=${c.slug}`, label: c.label, color: c.color })),
+];
+
+export const Wordmark = () => (
+  <span className="inline-flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight">
+    <img src="/favicon.svg" alt="" className="h-8 w-8" />
+    Shopkart
+  </span>
+);
+
+const Badge = ({ count }) =>
+  count > 0 ? (
+    <span key={count} aria-hidden="true" className="bump absolute right-0 top-0 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-tile">
+      {count}
+    </span>
+  ) : null;
 
 const Navbar = () => {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const { totalQuantity } = useSelector((state) => state.cart);
-  const [cartItemsCount, setCartItemsCount] = useState(totalQuantity);
-  const [isCartUpdated, setIsCartUpdated] = useState(false);
-  const { currentUser, logout } = useAuth();
+  const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  const { currentUser, logout } = useAuth();
+  const quantity = useSelector((s) => s.cart.totalQuantity);
+  const saved = useSelector((s) => s.wishlist.ids.length);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const handleLogout = async () => {
-    try {
-      await logout();
-      navigate('/login');
-    } catch (error) {
-      console.error('Failed to log out', error);
-    }
+  const category = new URLSearchParams(search).get('category');
+  const isCurrent = (to) => pathname === '/products' && (new URLSearchParams(to.split('?')[1]).get('category') ?? null) === category;
+  const closeMenu = () => setMenuOpen(false);
+
+  const signOut = () => {
+    closeMenu();
+    logout();
+    navigate('/');
   };
 
-  // Handle scroll effect
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // Cart animation effect
-  useEffect(() => {
-    if (totalQuantity > cartItemsCount) {
-      setIsCartUpdated(true);
-      const timer = setTimeout(() => setIsCartUpdated(false), 1000);
-      return () => clearTimeout(timer);
-    }
-    setCartItemsCount(totalQuantity);
-  }, [totalQuantity]);
-
-  const navLinks = [
-    { to: "/", label: "Home" },
-    { to: "/products", label: "All Products" },
-    { to: "/categories/electronics", label: "Electronics" },
-    { to: "/categories/clothing", label: "Clothing" },
-    { to: "/categories/books", label: "Books" },
-  ];
-
   return (
-    <>
-      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? 'bg-white/90 backdrop-blur-md shadow-lg' : 'bg-white shadow-md'}`}>
-      <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-        {/* Mobile menu button */}
-        <button 
-          className="md:hidden text-gray-700 hover:text-indigo-600"
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-        >
-          <FaBars className="text-xl" />
-        </button>
+    <header className="sticky top-0 z-40 bg-paper/85 backdrop-blur-lg">
+      <div className="shell flex h-20 items-center justify-between gap-4">
+        <Link to="/" aria-label="Shopkart home"><Wordmark /></Link>
 
-        {/* Logo */}
-        <Link 
-          to="/" 
-          className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent"
-        >
-          Shopkart
-        </Link>
-        
-        {/* Desktop Search */}
-        <div className="hidden md:flex flex-1 max-w-2xl mx-4">
-          <div className="relative w-full">
-            <input
-              type="text"
-              placeholder="Search products..."
-              className="w-full px-4 py-2 border rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-300"
-            />
-            <button 
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-indigo-600 transition-colors"
-              aria-label="Search"
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+          {links.map((l) => (
+            <Link
+              key={l.to}
+              to={l.to}
+              aria-current={isCurrent(l.to) ? 'page' : undefined}
+              style={isCurrent(l.to) && l.color ? { backgroundColor: l.color, color: '#14130F' } : undefined}
+              className={`rounded-full px-4 py-2.5 text-[0.95rem] font-semibold leading-none transition-colors ${isCurrent(l.to) ? 'bg-ink text-paper' : 'hover:bg-surface'}`}
             >
-              <FaSearch />
-            </button>
-          </div>
-        </div>
-        
-        {/* Navigation Icons */}
-        <div className="flex items-center space-x-4">
-              <ThemeToggle />
-          <Link to="/search" className="text-gray-700 hover:text-indigo-600">
-            <FaSearch className="text-lg" />
-          </Link>
-          <Link to="/cart" className="relative text-gray-700 hover:text-indigo-600">
-            <FaShoppingCart className="text-xl" />
-            {cartItemsCount > 0 && (
-              <span className={`absolute -top-2 -right-2 bg-indigo-600 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center transition-transform ${isCartUpdated ? 'scale-125' : 'scale-100'}`}>
-                {cartItemsCount}
-              </span>
-            )}
-          </Link>
-        </div>
+              {l.label}
+            </Link>
+          ))}
+        </nav>
 
-        {currentUser ? (
-          <div className="relative">
-            <button 
-              onClick={() => setIsProfileOpen(!isProfileOpen)}
-              className="flex items-center space-x-2 px-3 py-1.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 hover:text-indigo-800 transition-colors duration-200"
-            >
-              <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center border border-indigo-200">
-                <FaUserCircle className="text-xl text-indigo-600" />
-              </div>
-              <span className="hidden md:inline font-medium">{currentUser.name}</span>
+        <div className="flex items-center">
+          <button type="button" onClick={() => setSearchOpen(true)} className="icon-btn" aria-label="Search">
+            <FiSearch size={20} aria-hidden="true" />
+          </button>
+          <span className="hidden sm:inline-flex"><ThemeToggle /></span>
+          <Link to="/wishlist" className="icon-btn hidden sm:inline-flex" aria-label={`Saved products, ${saved}`}>
+            <FiHeart size={20} aria-hidden="true" />
+            <Badge count={saved} />
+          </Link>
+          {currentUser ? (
+            <button type="button" onClick={signOut} className="icon-btn hidden sm:inline-flex" aria-label={`Sign out ${currentUser.name}`} title={`Sign out ${currentUser.name}`}>
+              <FiLogOut size={20} aria-hidden="true" />
             </button>
-            
-            {isProfileOpen && (
-              <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
-                <div className="px-4 py-2 text-sm text-gray-700 border-b">
-                  <div className="font-medium">{currentUser.name}</div>
-                  <div className="text-gray-500 text-xs">{currentUser.email}</div>
-                </div>
-                <Link
-                  to="/profile"
-                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                  onClick={() => setIsProfileOpen(false)}
-                >
-                  My Profile
-                </Link>
-                <button
-                  onClick={handleLogout}
-                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100 flex items-center space-x-2"
-                >
-                  <FaSignOutAlt />
-                  <span>Sign out</span>
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="flex items-center space-x-3">
-            <Link
-              to="/register"
-              className="px-4 py-2 text-sm font-medium text-indigo-700 hover:text-indigo-800 hover:bg-indigo-50 rounded-md transition-colors duration-200"
-            >
-              Register
+          ) : (
+            <Link to="/login" className="icon-btn hidden sm:inline-flex" aria-label="Sign in">
+              <FiUser size={20} aria-hidden="true" />
             </Link>
-            <Link
-              to="/login"
-              className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-md transition-colors duration-200 flex items-center space-x-2 shadow-sm hover:shadow"
-            >
-              <FaUser className="text-sm" />
-              <span>Sign In</span>
-            </Link>
-          </div>
-        )}
+          )}
+          <button type="button" onClick={() => dispatch(openCart())} className="icon-btn" aria-label={`Open cart, ${quantity} items`}>
+            <FiShoppingBag size={20} aria-hidden="true" />
+            <Badge count={quantity} />
+          </button>
+          <button type="button" onClick={() => setMenuOpen(true)} className="icon-btn lg:hidden" aria-label="Open menu">
+            <FiMenu size={22} aria-hidden="true" />
+          </button>
+        </div>
       </div>
-      
-      {/* Desktop Navigation */}
-      <div className="hidden md:block bg-gray-50/80 backdrop-blur-sm py-2 border-t">
-        <div className="container mx-auto px-4">
-          <div className="hidden md:flex items-center space-x-6">
-            {navLinks.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className="text-gray-700 hover:text-indigo-600 font-medium transition-colors"
-              >
-                {link.label}
+
+      <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
+
+      <Dialog open={menuOpen} onClose={closeMenu} label="Menu" className="drawer text-ink">
+        <div className="flex h-full flex-col overflow-y-auto p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <Wordmark />
+            <button type="button" onClick={closeMenu} className="icon-btn -mr-2" aria-label="Close menu">
+              <FiX size={22} aria-hidden="true" />
+            </button>
+          </div>
+          <nav aria-label="Mobile" className="flex flex-col gap-2">
+            {links.map((l) => (
+              <Link key={l.to} to={l.to} onClick={closeMenu} style={{ backgroundColor: l.color ?? '#E9E5DC' }} className="rounded-2xl px-5 py-4 font-display text-2xl font-extrabold tracking-tight text-tile">
+                {l.label}
               </Link>
             ))}
+          </nav>
+          <div className="mt-auto flex items-center gap-2 pt-6">
+            <Link to="/wishlist" onClick={closeMenu} className="btn btn-outline grow"><FiHeart aria-hidden="true" /> Saved</Link>
+            {currentUser ? (
+              <button type="button" onClick={signOut} className="btn btn-outline grow">Sign out</button>
+            ) : (
+              <Link to="/login" onClick={closeMenu} className="btn btn-outline grow">Sign in</Link>
+            )}
+            <ThemeToggle />
           </div>
         </div>
-      </div>
-      
-      {/* Mobile Menu */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div 
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="md:hidden overflow-hidden"
-          >
-            <div className="bg-white py-2 px-4 space-y-2 border-t">
-              {/* Mobile Search */}
-              <div className="relative mb-2">
-                <input
-                  type="text"
-                  placeholder="Search products..."
-                  className="w-full px-4 py-2 border rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-                <button className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500">
-                  <FaSearch />
-                </button>
-              </div>
-              
-              {/* Mobile Navigation Links */}
-              {navLinks.map((link) => (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  className="block py-2 px-2 text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      </nav>
-      
-      {/* Add padding to the top of the page to account for fixed navbar */}
-      <div className="h-24"></div>
-    </>
+      </Dialog>
+    </header>
   );
 };
 

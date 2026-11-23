@@ -1,277 +1,126 @@
-import { useState, useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { 
-  fetchProducts, 
-  setCategory, 
-  setPriceRange, 
-  setRating, 
-  setSearchQuery, 
-  applyFilters 
-} from '../store/slices/productsSlice';
-import ProductCard from '../components/products/ProductCard';
-import LoadingSpinner from '../components/ui/LoadingSpinner';
-import { FaSearch, FaTimes, FaTh, FaThList, FaFilter, FaChevronDown } from 'react-icons/fa';
+import { useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { FiChevronDown, FiSearch } from 'react-icons/fi';
+import { categories, categoryBySlug, money } from '../lib/catalog';
+import ProductGrid, { ProductGridSkeleton } from '../components/products/ProductGrid';
+import ProductsError from '../components/products/ProductsError';
+import EmptyState from '../components/ui/EmptyState';
+
+const sorts = {
+  featured: { label: 'Featured', fn: () => 0 },
+  'price-asc': { label: 'Price: low to high', fn: (a, b) => a.price - b.price },
+  'price-desc': { label: 'Price: high to low', fn: (a, b) => b.price - a.price },
+  rating: { label: 'Highest rated', fn: (a, b) => b.rating.rate - a.rating.rate || b.rating.count - a.rating.count },
+};
+
+const PRICE_CAP = 1000;
+
+const SelectBox = ({ label, value, onChange, children }) => (
+  <label className="relative">
+    <span className="sr-only">{label}</span>
+    <select value={value} onChange={onChange} className="select">{children}</select>
+    <FiChevronDown aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2" />
+  </label>
+);
 
 const Products = () => {
-  const dispatch = useDispatch();
-  const { 
-    products, 
-    filteredProducts, 
-    status, 
-    filters 
-  } = useSelector((state) => state.products);
-  
-  const [viewMode, setViewMode] = useState('grid');
-  const [showFilters, setShowFilters] = useState(false);
-  const [sortBy, setSortBy] = useState('featured');
-  
-  useEffect(() => {
-    if (status === 'idle') {
-      dispatch(fetchProducts());
-    }
-  }, [status, dispatch]);
-  
-  useEffect(() => {
-    dispatch(applyFilters());
-  }, [filters, dispatch]);
-  
-  const handleCategoryChange = (e) => {
-    dispatch(setCategory(e.target.value));
-  };
-  
-  const handlePriceRangeChange = (e) => {
-    const value = e.target.value;
-    if (value === 'all') {
-      dispatch(setPriceRange([0, 1000]));
-    } else if (value === 'under25') {
-      dispatch(setPriceRange([0, 25]));
-    } else if (value === '25to50') {
-      dispatch(setPriceRange([25, 50]));
-    } else if (value === '50to100') {
-      dispatch(setPriceRange([50, 100]));
-    } else {
-      dispatch(setPriceRange([100, 1000]));
-    }
-  };
-  
-  const handleRatingChange = (e) => {
-    dispatch(setRating(Number(e.target.value)));
-  };
-  
-  const handleSearch = (e) => {
-    dispatch(setSearchQuery(e.target.value));
-  };
-  
-  const clearFilters = () => {
-    dispatch(setCategory('all'));
-    dispatch(setPriceRange([0, 1000]));
-    dispatch(setRating(0));
-    dispatch(setSearchQuery(''));
-  };
-  
-  const sortProducts = (products) => {
-    const sortedProducts = [...products];
-    
-    switch (sortBy) {
-      case 'price-low':
-        return sortedProducts.sort((a, b) => a.price - b.price);
-      case 'price-high':
-        return sortedProducts.sort((a, b) => b.price - a.price);
-      case 'rating':
-        return sortedProducts.sort((a, b) => b.rating.rate - a.rating.rate);
-      case 'newest':
-        return sortedProducts.reverse(); // Assuming newer products are at the end
-      default:
-        return sortedProducts;
-    }
-  };
-  
-  const sortedProducts = sortProducts(filteredProducts);
-  
-  if (status === 'loading') {
-    return <LoadingSpinner />;
-  }
-  
-  if (status === 'failed') {
-    return <div className="text-red-500 text-center py-8">Error loading products. Please try again later.</div>;
-  }
-  
+  const { products, status } = useSelector((s) => s.products);
+  // Filters live in the URL so results can be shared and the back button works.
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const category = categoryBySlug(params.get('category'));
+  const sort = sorts[params.get('sort')] ? params.get('sort') : 'featured';
+  const minRating = Number(params.get('rating')) || 0;
+  const maxPrice = Number(params.get('max')) || PRICE_CAP;
+
+  const set = (key, value) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value) next.set(key, value);
+        else next.delete(key);
+        return next;
+      },
+      { replace: true }
+    );
+
+  const results = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    return products
+      .filter(
+        (p) =>
+          (!category || p.category === category.id) &&
+          p.rating.rate >= minRating &&
+          p.price <= maxPrice &&
+          (!term || `${p.title} ${p.description} ${p.category}`.toLowerCase().includes(term))
+      )
+      .sort(sorts[sort].fn);
+  }, [products, q, category, minRating, maxPrice, sort]);
+
+  const filtered = q || category || minRating || maxPrice < PRICE_CAP;
+
   return (
-    <div className="py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">All Products</h1>
-        <p className="text-gray-600">Browse our wide selection of products</p>
-      </div>
-      
-      <div className="flex flex-col md:flex-row gap-6">
-        {/* Filters Sidebar */}
-        <div className="md:w-64 flex-shrink-0">
-          <button 
-            onClick={() => setShowFilters(!showFilters)}
-            className="md:hidden flex items-center justify-between w-full px-4 py-2 bg-gray-100 rounded-lg mb-4"
-          >
-            <span className="font-medium">Filters</span>
-            <FaChevronDown className={`transition-transform ${showFilters ? 'transform rotate-180' : ''}`} />
-          </button>
-          
-          <div className={`${showFilters ? 'block' : 'hidden'} md:block bg-white p-4 rounded-lg shadow-sm border border-gray-100`}>
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-medium">Filters</h3>
-              <button 
-                onClick={clearFilters}
-                className="text-sm text-indigo-600 hover:underline"
-              >
-                Clear all
-              </button>
-            </div>
-            
-            <div className="space-y-6">
-              {/* Search */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Search</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={filters.searchQuery}
-                    onChange={handleSearch}
-                    placeholder="Search products..."
-                    className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                  />
-                  <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                  {filters.searchQuery && (
-                    <button 
-                      onClick={() => dispatch(setSearchQuery(''))}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    >
-                      <FaTimes />
-                    </button>
-                  )}
-                </div>
-              </div>
-              
-              {/* Categories */}
-              <div>
-                <h4 className="text-sm font-medium text-gray-700 mb-2">Categories</h4>
-                <select
-                  value={filters.category}
-                  onChange={handleCategoryChange}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                >
-                  <option value="all">All Categories</option>
-                  <option value="electronics">Electronics</option>
-                  <option value="jewelery">Jewelry</option>
-                  <option value="men's clothing">Men's Clothing</option>
-                  <option value="women's clothing">Women's Clothing</option>
-                </select>
-              </div>
-              
-              {/* Price Range */}
-              <div>
-                <h4 className="text-sm font-medium text-gray-700 mb-2">Price Range</h4>
-                <select
-                  onChange={handlePriceRangeChange}
-                  value={filters.priceRange[1] === 25 ? 'under25' : 
-                         filters.priceRange[0] === 25 ? '25to50' :
-                         filters.priceRange[0] === 50 ? '50to100' :
-                         filters.priceRange[0] === 100 ? 'over100' : 'all'}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                >
-                  <option value="all">All Prices</option>
-                  <option value="under25">Under $25</option>
-                  <option value="25to50">$25 - $50</option>
-                  <option value="50to100">$50 - $100</option>
-                  <option value="over100">Over $100</option>
-                </select>
-              </div>
-              
-              {/* Rating */}
-              <div>
-                <h4 className="text-sm font-medium text-gray-700 mb-2">Minimum Rating</h4>
-                <select
-                  value={filters.rating}
-                  onChange={handleRatingChange}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                >
-                  <option value="0">All Ratings</option>
-                  <option value="4">4 Stars & Up</option>
-                  <option value="3">3 Stars & Up</option>
-                  <option value="2">2 Stars & Up</option>
-                  <option value="1">1 Star & Up</option>
-                </select>
-              </div>
-            </div>
-          </div>
+    <div className="shell pb-24">
+      <header
+        className="mb-8 rounded-[2.25rem] px-6 py-12 text-tile transition-colors duration-500 sm:px-12 sm:py-16"
+        style={{ backgroundColor: category?.color ?? '#E9E5DC' }}
+      >
+        <h1 className="text-[clamp(2.5rem,13vw,6rem)] font-extrabold leading-none tracking-tight">{category?.label ?? 'Everything'}</h1>
+        <p role="status" className="mt-4 font-semibold">
+          {status === 'succeeded' ? `${results.length} ${results.length === 1 ? 'product' : 'products'}${q ? ` for “${q}”` : ''}` : ' '}
+        </p>
+      </header>
+
+      <div className="mb-10 flex flex-col gap-4">
+        <div role="group" aria-label="Category" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          <button type="button" aria-pressed={!category} onClick={() => set('category', '')} className={`chip shrink-0 ${!category ? 'chip-on' : ''}`}>All</button>
+          {categories.map((c) => (
+            <button key={c.id} type="button" aria-pressed={category === c} onClick={() => set('category', c.slug)} className={`chip flex shrink-0 items-center gap-2 ${category === c ? 'chip-on' : ''}`}>
+              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: c.color }} />
+              {c.label}
+            </button>
+          ))}
         </div>
-        
-        {/* Products Grid */}
-        <div className="flex-1">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-            <p className="text-sm text-gray-600">
-              Showing <span className="font-medium">{sortedProducts.length}</span> products
-              {filters.searchQuery && (
-                <span> for "<span className="font-medium">{filters.searchQuery}</span>"</span>
-              )}
-            </p>
-            
-            <div className="flex items-center gap-4 w-full sm:w-auto">
-              <div className="flex items-center">
-                <label htmlFor="sort" className="text-sm text-gray-600 mr-2 whitespace-nowrap">Sort by:</label>
-                <select
-                  id="sort"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="text-sm border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500"
-                >
-                  <option value="featured">Featured</option>
-                  <option value="price-low">Price: Low to High</option>
-                  <option value="price-high">Price: High to Low</option>
-                  <option value="rating">Top Rated</option>
-                  <option value="newest">Newest</option>
-                </select>
-              </div>
-              
-              <div className="flex border rounded-md overflow-hidden">
-                <button
-                  onClick={() => setViewMode('grid')}
-                  className={`p-2 ${viewMode === 'grid' ? 'bg-gray-200' : 'bg-white'} hover:bg-gray-100`}
-                  title="Grid view"
-                >
-                  <FaTh className={viewMode === 'grid' ? 'text-indigo-600' : 'text-gray-500'} />
-                </button>
-                <button
-                  onClick={() => setViewMode('list')}
-                  className={`p-2 ${viewMode === 'list' ? 'bg-gray-200' : 'bg-white'} hover:bg-gray-100`}
-                  title="List view"
-                >
-                  <FaThList className={viewMode === 'list' ? 'text-indigo-600' : 'text-gray-500'} />
-                </button>
-              </div>
-            </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full sm:w-72">
+            <FiSearch aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+            <input type="search" aria-label="Search products" placeholder="Search products" value={q} onChange={(e) => set('q', e.target.value)} className="field rounded-full py-2.5 pl-11 text-sm" />
           </div>
-          
-          {sortedProducts.length === 0 ? (
-            <div className="text-center py-12">
-              <FaSearch className="mx-auto h-12 w-12 text-gray-400" />
-              <h3 className="mt-2 text-lg font-medium text-gray-900">No products found</h3>
-              <p className="mt-1 text-sm text-gray-500">Try adjusting your search or filter to find what you're looking for.</p>
-              <div className="mt-6">
-                <button
-                  onClick={clearFilters}
-                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                >
-                  Clear all filters
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className={`grid gap-6 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'}`}>
-              {sortedProducts.map((product) => (
-                <ProductCard key={product.id} product={product} viewMode={viewMode} />
-              ))}
-            </div>
-          )}
+          <SelectBox label="Sort by" value={sort} onChange={(e) => set('sort', e.target.value === 'featured' ? '' : e.target.value)}>
+            {Object.entries(sorts).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
+          </SelectBox>
+          <SelectBox label="Minimum rating" value={minRating} onChange={(e) => set('rating', e.target.value === '0' ? '' : e.target.value)}>
+            <option value="0">Any rating</option>
+            <option value="3">3 stars and up</option>
+            <option value="4">4 stars and up</option>
+            <option value="4.5">4.5 stars and up</option>
+          </SelectBox>
+          <label className="flex min-w-[15rem] grow items-center gap-3 text-sm font-semibold sm:max-w-xs">
+            <span className="whitespace-nowrap tabular-nums">Up to {money(maxPrice).replace('.00', '')}</span>
+            <input type="range" min="10" max={PRICE_CAP} step="10" value={maxPrice} onChange={(e) => set('max', Number(e.target.value) >= PRICE_CAP ? '' : e.target.value)} className="range" />
+          </label>
+          {filtered ? (
+            <button type="button" onClick={() => setParams({}, { replace: true })} className="text-sm font-semibold underline underline-offset-4">Clear filters</button>
+          ) : null}
         </div>
       </div>
+
+      {status === 'failed' ? (
+        <ProductsError />
+      ) : status !== 'succeeded' ? (
+        <ProductGridSkeleton />
+      ) : results.length ? (
+        <ProductGrid products={results} />
+      ) : (
+        <EmptyState
+          icon={FiSearch}
+          title="Nothing matches"
+          action={<button type="button" className="btn btn-primary" onClick={() => setParams({}, { replace: true })}>Clear filters</button>}
+        >
+          Try a different word, a higher price or another category.
+        </EmptyState>
+      )}
     </div>
   );
 };
