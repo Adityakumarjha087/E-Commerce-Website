@@ -10,13 +10,13 @@ services:
       - key: PORT
         value: 10000
       - key: MONGO_URI
-        value: your_mongodb_uri_here
+        sync: false
       - key: PAYPAL_CLIENT_ID
-        value: ${PAYPAL_CLIENT_ID}
+        sync: false
       - key: PAYPAL_CLIENT_SECRET
-        value: ${PAYPAL_CLIENT_SECRET}
+        sync: false
       - key: JWT_SECRET
-        value: ${JWT_SECRET}
+        sync: false
     plan: free
     region: oregon
     autoDeploy: true
