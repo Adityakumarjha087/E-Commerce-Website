@@ -24,7 +24,7 @@ const Cart = () => {
             {items.map((item) => <CartLine key={item.id} item={item} />)}
           </ul>
           <aside className="lg:col-span-5">
-            <div className="rounded-tile bg-surface p-7 lg:sticky lg:top-28">
+            <div className="raised rounded-tile bg-surface p-7 lg:sticky lg:top-28">
               <Totals amount={totalAmount} />
               <Link to="/checkout" className="btn btn-primary mt-6 w-full py-4">Checkout</Link>
               <Link to="/products" className="mt-3 block py-2 text-center text-sm font-semibold underline-offset-4 hover:underline">Keep shopping</Link>

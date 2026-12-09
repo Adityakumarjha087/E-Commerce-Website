@@ -84,7 +84,7 @@ const Checkout = () => {
           </div>
         </section>
         <aside className="lg:col-span-5">
-          <div className="rounded-tile bg-surface p-7 lg:sticky lg:top-28">
+          <div className="raised rounded-tile bg-surface p-7 lg:sticky lg:top-28">
             <h2 className="text-2xl font-bold">Your order</h2>
             <ul className="my-5 divide-y divide-line border-y border-line">
               {items.map((item) => (

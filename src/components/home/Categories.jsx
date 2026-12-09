@@ -13,7 +13,7 @@ const Categories = ({ products }) => (
           key={c.id}
           to={`/products?category=${c.slug}`}
           style={{ backgroundColor: c.color }}
-          className="group relative h-44 overflow-hidden rounded-tile p-6 text-tile transition-[flex-grow] duration-500 ease-out sm:h-72 lg:h-full lg:flex-1 lg:hover:grow-[1.7] lg:focus-visible:grow-[1.7]"
+          className="raised group relative h-44 overflow-hidden rounded-tile p-6 text-tile transition-[flex-grow] duration-500 ease-out sm:h-72 lg:h-full lg:flex-1 lg:hover:grow-[1.7] lg:focus-visible:grow-[1.7]"
         >
           <span className="relative z-10 flex items-start justify-between">
             <span>

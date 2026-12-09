@@ -40,6 +40,11 @@ const AppContent = () => {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <div className="bg-glow" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-paper">
         Skip to content
       </a>
@@ -69,7 +74,7 @@ const AppContent = () => {
       </motion.main>
       <Footer />
       <CartDrawer />
-      <Toaster position="bottom-center" toastOptions={{ style: { background: '#14130F', color: '#fff', borderRadius: '999px', padding: '12px 20px' } }} />
+      <Toaster position="bottom-center" toastOptions={{ style: { background: 'rgb(var(--tile))', color: '#fff', borderRadius: '999px', padding: '12px 20px' } }} />
     </div>
   );
 };

@@ -6,7 +6,7 @@ export const categories = [
   { id: 'jewelery', slug: 'jewellery', label: 'Jewellery', color: '#FFE08A', heroId: 7, coverId: 5 },
 ];
 
-const fallback = { slug: '', label: 'Other', color: '#E4E1DA' };
+const fallback = { slug: '', label: 'Other', color: '#DCFCE7' };
 
 export const categoryOf = (product) => categories.find((c) => c.id === product.category) ?? fallback;
 export const categoryBySlug = (slug) => categories.find((c) => c.slug === slug);

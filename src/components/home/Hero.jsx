@@ -32,8 +32,8 @@ const Hero = ({ products }) => {
   return (
     <section className="px-2 sm:px-4">
       <motion.div
-        className="relative overflow-hidden rounded-[2.25rem] text-tile"
-        animate={{ backgroundColor: slide?.category.color ?? '#E4E1DA' }}
+        className="raised relative overflow-hidden rounded-[2.25rem] text-tile"
+        animate={{ backgroundColor: slide?.category.color ?? '#DCFCE7' }}
         initial={false}
         transition={{ duration: 0.7 }}
         onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}

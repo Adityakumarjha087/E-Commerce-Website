@@ -10,8 +10,9 @@ module.exports = {
         ink: 'rgb(var(--ink) / <alpha-value>)',
         muted: 'rgb(var(--muted) / <alpha-value>)',
         line: 'rgb(var(--line) / <alpha-value>)',
-        tile: '#14130F',
-        accent: '#FF5A1F',
+        'surface-2': 'rgb(var(--surface-2) / <alpha-value>)',
+        tile: 'rgb(var(--tile) / <alpha-value>)',
+        accent: 'rgb(var(--accent) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['Figtree', 'system-ui', 'sans-serif'],

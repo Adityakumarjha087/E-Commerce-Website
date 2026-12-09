@@ -3,27 +3,37 @@
 @tailwind utilities;
 
 @layer base {
+  /* Light: white and green. */
   :root {
     --paper: 255 255 255;
-    --surface: 245 244 241;
-    --ink: 20 19 15;
-    --muted: 105 102 94;
-    --line: 226 224 218;
+    --surface: 240 253 244;
+    --surface-2: 220 252 231;
+    --ink: 5 46 22;
+    --muted: 20 83 45;
+    --line: 187 247 208;
+    --accent: 22 163 74;
+    --tile: 5 46 22;
+    --glow: 34 197 94;
     color-scheme: light;
   }
+  /* Dark: true black with emerald, cyan and violet accents. */
   .dark {
-    --paper: 17 17 15;
-    --surface: 29 28 26;
-    --ink: 246 245 240;
-    --muted: 166 162 152;
-    --line: 52 50 46;
+    --paper: 0 0 0;
+    --surface: 17 17 17;
+    --surface-2: 10 10 10;
+    --ink: 255 255 255;
+    --muted: 163 163 163;
+    --line: 38 38 38;
+    --accent: 16 185 129;
+    --tile: 10 10 10;
+    --glow: 34 211 238;
     color-scheme: dark;
   }
   html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-paper text-ink font-sans antialiased; overflow-x: clip; }
+  body { @apply bg-paper text-ink font-sans antialiased; overflow-x: clip; transition: background-color 0.3s, color 0.3s; }
   h1, h2, h3 { @apply font-display; text-wrap: balance; }
-  :focus-visible { outline: 3px solid #ff5a1f; outline-offset: 3px; }
-  ::selection { background: #ff5a1f; color: #fff; }
+  :focus-visible { outline: 3px solid rgb(var(--accent)); outline-offset: 3px; }
+  ::selection { background: rgb(var(--accent)); color: #fff; }
 }
 
 @layer components {
@@ -48,7 +58,8 @@
 
 /* Native dialogs used for the cart, search and mobile menu. */
 dialog { max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: inherit; background: transparent; }
-dialog::backdrop { background: rgb(20 19 15 / 0.5); animation: fade 0.25s ease-out; }
+dialog::backdrop { background: rgb(5 46 22 / 0.45); animation: fade 0.25s ease-out; }
+.dark dialog::backdrop { background: rgb(0 0 0 / 0.7); }
 .drawer { position: fixed; inset: 0 0 0 auto; width: min(28rem, 100vw); height: 100dvh; background: rgb(var(--paper)); }
 .drawer[open] { animation: slide-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .sheet { position: fixed; inset: 0 0 auto 0; width: 100vw; background: rgb(var(--paper)); }
@@ -70,9 +81,40 @@ html:has(dialog[open]) { overflow: hidden; }
 .bump { animation: bump 0.35s ease-out; }
 .hero-progress { transform-origin: left; animation: hero-progress 5.5s linear both; }
 
-.range { @apply w-full cursor-pointer; accent-color: #ff5a1f; }
+.range { @apply w-full cursor-pointer; accent-color: rgb(var(--accent)); }
+
+/* Light theme depth: glassy raised surfaces, cards that lift and tilt, drifting green glow. */
+.raised { transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.45s; }
+html:not(.dark) .raised {
+  box-shadow: 0 1px 2px rgb(5 46 22 / 0.06), 0 10px 24px -12px rgb(22 163 74 / 0.3), 0 28px 56px -30px rgb(5 46 22 / 0.28);
+}
+html:not(.dark) .glass {
+  background: rgb(255 255 255 / 0.7);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid rgb(187 247 208);
+}
+html:not(.dark) .lift { transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); transform-style: preserve-3d; }
+html:not(.dark) .lift:hover, html:not(.dark) .lift:focus-within {
+  transform: perspective(1000px) rotateX(4deg) rotateY(-4deg) translate3d(0, -6px, 14px);
+}
+html:not(.dark) .lift:hover .raised, html:not(.dark) .lift:focus-within .raised {
+  box-shadow: 0 2px 4px rgb(5 46 22 / 0.06), 0 22px 40px -16px rgb(22 163 74 / 0.45), 0 44px 70px -36px rgb(5 46 22 / 0.35);
+}
+.bg-glow { display: none; }
+html:not(.dark) .bg-glow { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.bg-glow span { position: absolute; width: 44vmax; height: 44vmax; border-radius: 50%; filter: blur(70px); opacity: 0.5; animation: glow-drift 28s ease-in-out infinite alternate; }
+.bg-glow span:nth-child(1) { top: -16vmax; left: -12vmax; background: radial-gradient(circle, #bbf7d0, transparent 68%); }
+.bg-glow span:nth-child(2) { top: 35vh; right: -18vmax; background: radial-gradient(circle, #86efac, transparent 68%); opacity: 0.35; animation-duration: 34s; animation-delay: -9s; }
+.bg-glow span:nth-child(3) { bottom: -20vmax; left: 25vw; background: radial-gradient(circle, #a7f3d0, transparent 68%); opacity: 0.4; animation-duration: 40s; animation-delay: -18s; }
+@keyframes glow-drift {
+  50% { transform: translate3d(6vw, 4vh, 0) scale(1.12); }
+  100% { transform: translate3d(-4vw, 8vh, 0) scale(0.94); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .bg-glow span { animation: none !important; }
+  html:not(.dark) .lift:hover, html:not(.dark) .lift:focus-within { transform: none; }
 }

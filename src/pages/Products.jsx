@@ -64,7 +64,7 @@ const Products = () => {
     <div className="shell pb-24">
       <header
         className="mb-8 rounded-[2.25rem] px-6 py-12 text-tile transition-colors duration-500 sm:px-12 sm:py-16"
-        style={{ backgroundColor: category?.color ?? '#E9E5DC' }}
+        style={{ backgroundColor: category?.color ?? '#DCFCE7' }}
       >
         <h1 className="text-[clamp(2.5rem,13vw,6rem)] font-extrabold leading-none tracking-tight">{category?.label ?? 'Everything'}</h1>
         <p role="status" className="mt-4 font-semibold">

@@ -107,7 +107,7 @@ const Navbar = () => {
           </div>
           <nav aria-label="Mobile" className="flex flex-col gap-2">
             {links.map((l) => (
-              <Link key={l.to} to={l.to} onClick={closeMenu} style={{ backgroundColor: l.color ?? '#E9E5DC' }} className="rounded-2xl px-5 py-4 font-display text-2xl font-extrabold tracking-tight text-tile">
+              <Link key={l.to} to={l.to} onClick={closeMenu} style={{ backgroundColor: l.color ?? '#DCFCE7' }} className="rounded-2xl px-5 py-4 font-display text-2xl font-extrabold tracking-tight text-tile">
                 {l.label}
               </Link>
             ))}

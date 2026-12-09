@@ -16,8 +16,8 @@ const ProductCard = ({ product }) => {
   };
 
   return (
-    <article className="group relative">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-tile" style={{ backgroundColor: category.color }}>
+    <article className="lift group relative">
+      <div className="raised relative aspect-[4/5] overflow-hidden rounded-tile" style={{ backgroundColor: category.color }}>
         <img
           src={product.image}
           alt=""

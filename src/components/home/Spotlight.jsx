@@ -9,7 +9,7 @@ const Spotlight = ({ product }) => {
   const dispatch = useDispatch();
   const category = categoryOf(product);
   return (
-    <div className="grid overflow-hidden rounded-[2.25rem] bg-tile text-white lg:grid-cols-2">
+    <div className="raised grid overflow-hidden rounded-[2.25rem] bg-tile text-white dark:border dark:border-line lg:grid-cols-2">
       <div className="order-2 flex flex-col items-start justify-center gap-5 p-8 sm:p-12 lg:order-1 lg:p-16">
         <h2 className="text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl">The one people rate highest</h2>
         <p className="max-w-md text-lg font-semibold">{shortTitle(product.title)}</p>
