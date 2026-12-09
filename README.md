@@ -1,120 +1,56 @@
-# Modern E-commerce Store
+# Shopkart
 
-A full-featured e-commerce store built with React, Redux, and Tailwind CSS.
+**Live store: https://e-commerce-website-flax-seven.vercel.app**
 
-## 🚀 Features
+A small storefront for clothing, jewellery and electronics built with React 19, Redux Toolkit, React Router 7,
+Tailwind CSS and Vite. Products come from the public Fake Store API; accounts use the
+[Shopkart API](https://github.com/Adityakumarjha087/E-Commerce-Backend-Website) (Express + MongoDB on Render);
+checkout uses PayPal.
 
-- 🛍️ Product catalog with categories
-- 🔍 Advanced product search and filtering
-- 🛒 Shopping cart functionality
-- 💳 Secure checkout process with Stripe integration
-- 📱 Fully responsive design
-- ⚡ Fast and optimized performance
-- 🔄 Real-time cart updates
-- 🌓 Light/Dark mode support
+See [WORKFLOW.md](WORKFLOW.md) for the architecture, data flow and deployment.
 
-## 🛠️ Tech Stack
+## Screenshots
 
-- ⚛️ React 18
-- 🔄 Redux Toolkit for state management
-- 🎨 Tailwind CSS for styling
-- 🚀 Vite for fast development and building
-- 🔄 React Router for navigation
-- 💳 Stripe for payments
-- 📦 React Icons
-- 📝 React Hot Toast for notifications
+| Light theme | Dark theme |
+| --- | --- |
+| ![Home page in the light theme](docs/screenshots/desktop-light.png) | ![Home page in the dark theme](docs/screenshots/desktop-dark.png) |
+| ![Product list in the light theme](docs/screenshots/inner-light.png) | ![Product list in the dark theme](docs/screenshots/inner-dark.png) |
 
-## 🚀 Getting Started
+<img src="docs/screenshots/mobile-light.png" alt="Home page on a 390px wide phone" width="260" />
 
-### Prerequisites
+## Features
 
-- Node.js 16+ and npm/yarn
-- Stripe account for payment processing
+- Colour-coded categories, product search, sorting, rating and price filters kept in the URL
+- Product pages, wishlist and a cart drawer, both saved in the browser
+- Sign up and sign in against the Shopkart API (JWT)
+- PayPal checkout for signed-in users
+- Light (white and green) and dark (true black) themes with a header toggle, saved per browser and defaulting to
+  the system setting
+- Responsive from 360px phones to wide desktops; respects reduced-motion settings
 
-### Installation
+## Getting started
 
-1. Clone the repository with
-   ```bash
-   git clone https://github.com/yourusername/ecommerce-store.git
-   cd ecommerce-store
-   ```
-
-2. Install dependencies
-   ```bash
-   npm install
-   # or
-   yarn
-   ```
-
-3. Set up environment variables
-   - Create a `.env` file in the root directory
-   - Add your Stripe public key:
-     ```
-     VITE_APP_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
-     ```
-
-4. Start the development server
-   ```bash
-   npm run dev
-   # or
-   yarn dev
-   ```
-
-5. Open [http://localhost:5173](http://localhost:5173) to view it in your browser.
-
-## 📦 Available Scripts
-
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build locally
-- `npm run lint` - Run ESLint
-- `npm run format` - Format code with Prettier
-
-## 📂 Project Structure
-
-```
-src/
-├── components/         # Reusable UI components
-├── pages/             # Page components
-├── store/             # Redux store configuration
-│   ├── slices/        # Redux slices
-│   └── store.js       # Store configuration
-├── assets/            # Static assets
-├── styles/            # Global styles
-└── utils/             # Utility functions
+```bash
+npm ci
+npm run dev        # http://localhost:5173
+npm run lint
+npm run build      # production build into dist/
+npm run preview
 ```
 
-## 🔧 Configuration
+### Environment variables
 
-### Environment Variables
+| Name | Purpose |
+| --- | --- |
+| `VITE_API_URL` | Base URL of the Shopkart API (production value in `.env.production`) |
+| `VITE_PAYPAL_CLIENT_ID` | PayPal client ID for the checkout buttons |
 
-Create a `.env` file in the root directory with the following variables:
+The `backend/` folder holds a copy of the API server; see its README to run it locally.
 
-```
-VITE_APP_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
-VITE_APP_API_URL=your_api_url
-```
+## Deployment
 
-## 🤝 Contributing
+The Vercel project is connected to this repository and deploys `main` automatically (`vercel.json`).
 
-Contributions are welcome! Please follow these steps:
+## License
 
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- [React](https://reactjs.org/)
-- [Redux Toolkit](https://redux-toolkit.js.org/)
-- [Tailwind CSS](https://tailwindcss.com/)
-- [Vite](https://vitejs.dev/)
-- [Stripe](https://stripe.com/)
-
- 
+MIT, see [LICENSE](LICENSE).
